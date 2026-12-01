@@ -1,8 +1,8 @@
 ---
 name: csharp-coding-standards
-brace and else/catch/finally layout, vertical whitespace and semantic grouping (no compressed method bodies), no ternary operator,
+description: MANDATORY implementation constraint for writing, generating, reviewing or refactoring any C# source code - conservative, explicit C# coding standards ("syntactic salt over syntactic sugar"). Covers no var, explicit types, defensive nullability, _PascalCase fields and constants, this. qualification, one type per source file (nested types via partial container files, exceptions for families of trivial generic variants), namespaces mirrored by subfolders and non-namespace grouping folders in square brackets ([Enums]), expanded properties, XML summary documentation, brace and else/catch/finally layout, vertical whitespace and semantic grouping (no compressed method bodies), no ternary operator, parenthesized lambda parameters, arrays at API boundaries, purposeful exception handling with DevLogger.LogError, trace logging via DevLogger.LogTrace, no async/await by default, Newtonsoft.Json instead of System.Text.Json, no P/Invoke without approval, reserved placeholder syntaxes (_FOO_, #FOO#, {Foo}, [Foo]; prohibited (Foo), %FOO%), migration of existing code, documentation and test deliverables, and the leading .editorconfig (assets) mirrored into every repository. Load before producing C# code and use its agent checklist before returning code.
 metadata:
-  version: "2026-10-21"
+  version: "2026-12-01"
 ---
 
 # C# Coding Standards and AI Implementation Rules
@@ -223,6 +223,63 @@ _CustomerRepository.Save(customer);
 ```
 
 The purpose is to make instance access visually explicit and distinguish it from local variables, parameters, and static members.
+
+### 6.4 One Type per Source File
+
+Each type (class, struct, interface, enum, delegate, record) SHOULD be declared in its own source file, named after the type.
+
+**Nested types** MUST NOT be declared inline in the file of their parent type. Instead:
+
+- the parent type is declared `partial`;
+- the nested type gets its own source file, which re-declares the parent as `partial` purely as a container - comparable to a namespace;
+- this container declaration MUST NOT carry own content: no members, no base types or interfaces, no attributes and no XML documentation. All of these belong to the main declaration of the parent type;
+- the file SHOULD be named `<Parent>.<Nested>.cs`, so that it sorts next to the parent file.
+
+```csharp
+// File: Customer.cs
+public partial class Customer {
+
+  private String _Name;
+
+  ...
+
+}
+
+// File: Customer.Address.cs
+public partial class Customer {
+
+  /// <summary>
+  /// Postal address of a customer.
+  /// </summary>
+  public class Address {
+    ...
+  }
+
+}
+```
+
+**Permitted exception:** families of many similar types MAY share one source file - for example a main type together with derived or generic variants with 1 to 4 generic parameters (`Foo`, `Foo<T1>`, ..., `Foo<T1, T2, T3, T4>`) that have little substance of their own. The exception does not apply when individual variants behave fundamentally differently internally; such variants get their own files again.
+
+### 6.5 Namespaces and Folders
+
+Namespaces MUST be clean and predictable:
+
+- every sub-namespace below the root namespace of the project MUST be represented by a subfolder of the same name (folder path = namespace path); this is also enforced via IDE0130 in the leading `.editorconfig` (section 23.1);
+- **grouping folders** that do not represent a namespace are permitted, but their names MUST be enclosed in square brackets (e.g. `[Enums]`, `[Exceptions]`). They are transparent for the namespace: types inside them keep the namespace of the enclosing folder.
+
+```text
+MyCompany.Billing/                    -> MyCompany.Billing (root namespace)
+  Invoice.cs                          -> MyCompany.Billing
+  Invoice.Position.cs                 -> MyCompany.Billing (nested type Invoice.Position)
+  [Enums]/
+    InvoiceState.cs                   -> MyCompany.Billing
+  Export/
+    InvoiceExporter.cs                -> MyCompany.Billing.Export
+    [Formats]/
+      CsvFormat.cs                    -> MyCompany.Billing.Export
+```
+
+Note: IDE0130 cannot derive a namespace from folder names that are not valid identifiers, so files below grouping folders are not checked by the analyzer; their namespace MUST be verified in review.
 
 ------
 
@@ -859,6 +916,8 @@ This example intentionally favors explicit types, explicit control flow, arrays 
 | Fields                       | `_` + PascalCase                              | MUST                 |
 | Constants                    | `_` + PascalCase                              | MUST                 |
 | Instance members             | Explicit `this.` except fields                | SHOULD               |
+| Source files                 | One type per file; nested types in own file via `partial` container; trivial variant families may share a file | SHOULD |
+| Namespaces                   | Sub-namespaces = subfolders; grouping folders only as `[Name]` | MUST    |
 | Properties                   | Expanded implementation                       | MUST                 |
 | Method documentation         | XML `<summary>`                               | MUST                 |
 | Comments                     | Explain intent and non-obvious decisions      | SHOULD               |
@@ -893,6 +952,8 @@ Before returning generated C# code, the agent SHOULD verify at least the followi
 - relevant methods have `<summary>` documentation;
 - fields and constants follow the required naming convention;
 - instance member access uses `this.` where required;
+- each type is in its own file (nested types via `partial` container file without own content), except permitted families of trivial variants;
+- sub-namespaces match subfolders, and non-namespace grouping folders are named in square brackets;
 - properties are expanded;
 - blocks contain braces;
 - opening brackets are at the end of the line (never on a line of their own) and continuation keywords follow the required layout;
@@ -1011,6 +1072,6 @@ The following areas are intentionally left for iterative refinement:
   - type names: the `.editorconfig` prefers language keywords (`string`, `int`), the examples here use BCL names (`String`, `Int32`) without a stated rule;
   - `var` is not covered by the `.editorconfig` (section 5.1 forbids it);
   - auto-properties, conditional expressions, `??` / `?.`, expression-bodied properties / accessors, top-level statements, primary constructors and collection expressions are preferred there (mostly `silent`, some `suggestion`) but restricted by sections 5.3, 7, 9.4 and 4.4;
-  - additional rules of the `.editorconfig` not described here yet: namespace must match the folder (IDE0130, `error`), parentheses for clarity in binary operators, explicit accessibility modifiers, `this.` for methods and properties as `error`, camelCase parameters and locals, line guideline at 120 characters.
+  - additional rules of the `.editorconfig` not described here yet (namespace / folder matching via IDE0130 is now covered by section 6.5): parentheses for clarity in binary operators, explicit accessibility modifiers, `this.` for methods and properties as `error`, camelCase parameters and locals, line guideline at 120 characters.
 
 Until explicitly refined, these areas MUST be approached conservatively according to the principles in Sections 1 through 4.

@@ -65,7 +65,7 @@ When a project changes its target framework, a variant is added or a variant is 
 
 A new variant (e.g. a missing `net10.0` contract) is created by copying the closest existing variant and applying `dotnet-sdk-style-project-files`. Dropping a variant (e.g. `net6.0`) removes the project from the `.sln` and the `.nuspec` and is visible to consumers (rule 7).
 
-Bring touched project files into the designed state of `dotnet-sdk-style-project-files` (section order, canonical BUILD with the role-based `OutputPath` - `..\..\dist\Shared` for libraries, `..\..\dist\<ArtifactName>` for runnable artifacts, `..\..\dist\Test` for tests, `CopyLocalLockFileAssemblies=true` for libraries, `CopySharedDist` where plugins are loaded - and SDK target-framework suffix). Untouched project files with gross deviations are reported as separate, optional plan items.
+`CopySharedDist` where plugins are loaded - and SDK target-framework suffix only for `Shared` / `Test`; runnable artifacts flat without framework subfolder).
 
 ### C. NuSpec Files
 
@@ -177,7 +177,7 @@ Then stop and wait for confirmation.
 - [ ] Root: `README.md` (links to all `/doc` files), `LICENSE` (open source), `AGENTS.md`, `CLAUDE.md` (`@AGENTS.md`), `.editorconfig` mirror; `.agents/skills/` with mandatory skill copy and project skill.
 - [ ] `.sln`: `Solution Items` (changelog, `.nuspec` files), `src` / `src/targets`, `tests`; vendor prefixes only reported.
 - [ ] `/doc`: no numeric prefixes, no `README.*`, `ecosystem.md`, `decisions/`, `epics/`, `work/backlog.md`, `work/tech-debt.md`.
-- [ ] `.nuspec` paths match `dist\Shared\<tfm>\`; runnable artifacts build into `dist\<ArtifactName>\<tfm>\`, tests into `dist\Test\<tfm>\`; exactly one KVU comment in every `.nuspec` (at least `"KVU": { }`), no braces in other comments; `versioningTwins` = same-repository siblings; sources resolve.
+runnable artifacts build flat into `dist\<ArtifactName>\` (no `<tfm>` subfolder, pipelines reference no framework name), tests into `dist\Test\<tfm>\`;
 - [ ] Bootstrap reviewed; migration only if confirmed.
 - [ ] Launch profiles: `Development` + `Infra` (+ `Infra-<Qualifier>`), profile name = environment name, no IIS Express / project / branch names, ports kept; appsettings files renamed along; no local connection strings in `appsettings.json` (if confirmed); environment-name checks reported; launcher / script references updated.
 - [ ] No unconfirmed package changes; no coding-rules sweep.

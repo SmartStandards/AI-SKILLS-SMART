@@ -2,7 +2,7 @@
 name: dotnet-sdk-style-project-files
 description: Designed state of SDK-style .NET project files (.csproj) - canonical section order (PROJECT, META DATA, BUILD, REFERENCES, INCLUDEs and FILEs, GENERATED FILES, SHARED PROJECTS), identity and metadata alignment (AssemblyName = PackageId = Description = file name, SourceContext assembly attribute), the canonical BUILD block (role-based OutputPath ..\..\dist\Shared / Test / <ArtifactName> with SDK target-framework suffix, peer dependencies in Shared, documentation file, custom compiler symbols NET_CORE;NET_8_;NET_10_;NET_10, Debug/Release deltas only, no x86/x64 duplication), project-type modules (library, contract, web, test, WinForms, hybrid WinForms + WebView2 + ASP.NET Core) and conditional feature templates (references, shared projects, T4, resx/settings, file exclusion, appsettings, embedded SPA, custom targets, CopySharedDist pre-build copy for plugins), plus pitfalls, validation checklist and a secondary migration algorithm. Load before creating, normalizing, reviewing or migrating any .csproj.
 metadata:
-  version: "2026-11-30"
+  version: "2026-12-01"
 ---
 
 # SDK-Style .NET Project Files
@@ -108,7 +108,7 @@ Formatting: two-space XML indentation, blank lines between conceptual sections, 
 
 ## 4. Canonical BUILD
 
-This is the authoritative common BUILD block for all project types, including WinForms `net10.0-windows`. Shown for a library; only the `OutputPath` depends on the role (see rules below):
+Shown for a library; only `OutputPath` and `AppendTargetFrameworkToOutputPath` depend on the role (see rules below):
 
 ```xml
 <!-- BUILD -->
@@ -136,13 +136,13 @@ This is the authoritative common BUILD block for all project types, including Wi
 
 Rules:
 
-- One `OutputPath` per project, chosen by role (decisions 2026-10-24 / 2026-11-30, see `smart-solution-and-project-structure`, `Build Output Layout (dist)`); always `dist\<Artifact>`, never deeper; the SDK appends the target framework (`AppendTargetFrameworkToOutputPath=true`); `AppendRuntimeIdentifierToOutputPath=false`:
+- One `OutputPath` per project, chosen by role (decisions 2026-10-24 / 2026-11-30 / 2026-12-01, see `smart-solution-and-project-structure`, `Build Output Layout (dist)`); always `dist\<Artifact>`, never deeper; `AppendRuntimeIdentifierToOutputPath=false`. The SDK appends the target framework only for `Shared` and `Test` (`AppendTargetFrameworkToOutputPath=true`); runnable artifacts set `AppendTargetFrameworkToOutputPath=false` and build flat into `dist\<ArtifactName>\`, so that pipelines never contain a framework folder name and survive framework changes:
 
   | Role | `OutputPath` | Result |
   | --- | --- | --- |
-  | Library / target shell (packaged, common base library, plugin, test support) | `..\..\dist\Shared` | `dist\Shared\<tfm>\` |
-  | Test project | `..\..\dist\Test` | `dist\Test\<tfm>\` |
-  | Runnable artifact (Web API, EXE, tool) | `..\..\dist\<ArtifactName>` (explicit literal, not `Shared` / `Test`) | `dist\<ArtifactName>\<tfm>\` |
+  | Library / target shell (packaged, common base library, plugin, test support) | `..\..\dist\Shared` + `AppendTargetFrameworkToOutputPath=true` | `dist\Shared\<tfm>\` |
+  | Test project | `..\..\dist\Test` + `AppendTargetFrameworkToOutputPath=true` | `dist\Test\<tfm>\` |
+  | Runnable artifact (Web API, EXE, tool) | `..\..\dist\<ArtifactName>` (explicit literal, not `Shared` / `Test`) + `AppendTargetFrameworkToOutputPath=false` | `dist\<ArtifactName>\` (no `<tfm>`) |
 
 - Libraries building into `dist\Shared` set `<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>` (also .NET (Core)), so that their peer dependencies are available for artifacts that load them dynamically (rationale: `smart-solution-and-project-structure`, `Peer Dependencies in Shared`). Runnable artifacts and tests get their complete bundle via copy-local and content items, plus the standard `CopySharedDist` target where non-referenced libraries are needed (section 6); other custom copy targets only in documented special cases.
 - No `BaseOutputPath` alias, no hard-coded `bin-net6.0` / `bin-net8.0` / `bin-net10.0`. Legacy `BaseOutputPath` and `DocumentationFile` are migration inputs, not substitutes.
@@ -163,7 +163,7 @@ Rules:
   | other targets (e.g. `net48`, `net6.0`, `net9.0`) | - | open; ask |
 
   Code uses `#if NET_8_` for "net8 or newer" and `#if NET_10` only for code that must exist exactly in net10.
-- The role-based output paths differ physically from old directories (`dist\Shared\net10.0\` instead of `dist\bin-net10.0\` or `dist\net10.0\`; tests in `dist\Test\<tfm>\` instead of their own `bin`). The new path stays canonical; when converting, search the repository for consumers of the old path (`.nuspec` files, build / release / test pipelines, scripts, versioning tooling, documentation) and adapt them in the same change, or ask if they live outside the repository.
+tests in `dist\Test\<tfm>\` instead of their own `bin`; runnable artifacts flat in `dist\<ArtifactName>\` instead of `dist\<ArtifactName>\<tfm>\`).
 - If parallel x86 / x64 outputs need separate directories, ask instead of changing the standard.
 
 Further properties established in the standardization work (use where the project type needs them): `LangVersion`, `IsPackable`, `IsTestProject`, `ProduceReferenceAssembly`, `CopyLocalLockFileAssemblies`.
@@ -388,6 +388,7 @@ Only for runnable artifacts and test projects that need libraries they do not re
 - `BeforeTargets="BeforeBuild"`, not `AfterTargets="Build"` (would overwrite the artifact's own files) and not `BeforeTargets="Build"` (runs only after `CoreBuild`, i.e. also too late).
 - Copy everything (`**\*`), no selection; `Shared` in this casing (case-sensitive file systems).
 - `FileWrites` gets **all** destination files, not only the actually copied ones (`CopiedFiles` misses the files skipped as unchanged; incremental clean would then delete them).
+- OS-specific target frameworks (e.g. `net10.0-windows` for WinForms / WebView2 hosts) consume the libraries of the plain framework: `Shared` libraries target `net10.0`, so `dist\Shared\$(TargetFramework)` would point to a non-existing `net10.0-windows` folder and copy nothing - silently. Name the folder explicitly (`dist\Shared\net10.0`) in `SharedDistFiles` and in the `Message`, and state the reason in the target comment.
 
 ## 7. Known Pitfalls
 
@@ -419,7 +420,7 @@ Only for runnable artifacts and test projects that need libraries they do not re
 - [ ] `Nullable` present (`disable` if it was absent); an existing value not silently changed.
 - [ ] One output path per project by role (`dist\Shared`, `dist\Test`, `dist\<ArtifactName>`; exactly one level below `dist`); no hard-coded TFM directory, no `BaseOutputPath`.
 - [ ] Libraries in `dist\Shared` with `CopyLocalLockFileAssemblies=true`; artifact bundles via copy-local / content, no bundling scripts; `CopySharedDist` (section 6) where plugins are loaded, never a runtime path into `dist\Shared`.
-- [ ] `AppendTargetFrameworkToOutputPath=true`, `AppendRuntimeIdentifierToOutputPath=false`.
+- [ ] `AppendTargetFrameworkToOutputPath=true` for `Shared` / `Test`, `false` for runnable artifacts (flat `dist\<ArtifactName>\`); `AppendRuntimeIdentifierToOutputPath=false`.
 - [ ] Documentation and package-generation flags explicit.
 - [ ] Custom framework constants follow the cumulative scheme; special constants kept.
 - [ ] Consumers of an old output path (`.nuspec`, pipelines, scripts) found and adapted or asked.
@@ -437,7 +438,7 @@ Only for runnable artifacts and test projects that need libraries they do not re
 2. Classify every element: `STANDARD` / `CONDITIONAL STANDARD` / `PROJECT-SPECIFIC`.
 3. Align PROJECT and META DATA fields, keeping meaningful existing metadata.
 4. Introduce / normalize `SourceContext` only where the derivation is clear; ask if ambiguous.
-5. Apply the canonical BUILD with the role-based `OutputPath`, SDK TFM suffix, shared warnings and constants.
+5. Apply the canonical BUILD with the role-based `OutputPath`, SDK TFM suffix, shared warnings and constants. For every runnable artifact and test project, decide explicitly whether it hosts plugins / needs non-referenced libraries (`smart-solution-and-project-structure`, `Copying Shared into Artifacts`); if so, add `CopySharedDist` (section 6) and the solution project dependencies; if unclear, ask the user - do not infer "no plugins" from a code search alone.
 6. Collapse identical platform / configuration groups into the actual deltas.
 7. Keep package versions, package metadata, references, targets, generated resources, T4, content copy, globs and shared imports.
 8. Propose uncertain `ProjectReference` variants; never rewrite silently.

@@ -1,6 +1,6 @@
 ---
 name: smart-solution-and-project-structure
-description: Repository conventions and the ASP.NET Core hosting template of the SmartStandards landscape - default branch master, default license for new open-source repositories (MIT + Commons Clause), repository layout (README, LICENSE, AGENTS.md, CLAUDE.md, .editorconfig mirror, .agents/skills, /doc with requirements, architecture, quickstart, ecosystem.md, decisions/, epics/, work/, changelog.md), .NET names without vendor prefix, .sln folder layout (Solution Items with changelog.md and .nuspec files, src, src/targets, tests), the dist build output layout (dist/<Artifact>/<tfm> with well-known Shared and Test, peer dependencies in Shared, CopySharedDist pre-build copy for plugins, no runtime loading from Shared), the SmartStandards.AspNetCoreTemplate startup pattern (Program.Main, LaunchProfileHelper, branch-specific appsettings) and the launch profile design (Development, Infra, Infra-<Qualifier>; profile name = environment name). Use when creating a repository or solution, reviewing root files, /doc or .sln structure, writing Program.Main or launchSettings.json, choosing output paths or adding plugins / dynamic loading to a host, or when a service behaves differently from Visual Studio vs. as EXE. Snapshot; escalate upstream for library work.
+description: Repository conventions and the ASP.NET Core hosting template of the SmartStandards landscape - default branch master, default license for new open-source repositories (MIT + Commons Clause), repository layout (README, LICENSE, AGENTS.md, CLAUDE.md, .editorconfig mirror, .agents/skills, /doc with requirements, architecture, quickstart, ecosystem.md, decisions/, epics/, work/, changelog.md), .NET names without vendor prefix, .sln folder layout (Solution Items with changelog.md and .nuspec files, src, src/targets, tests), the dist build output layout (dist/Shared/<tfm> and dist/Test/<tfm>, runnable artifacts flat in dist/<ArtifactName> without framework subfolder, peer dependencies in Shared, CopySharedDist pre-build copy for plugins, no runtime loading from Shared), the SmartStandards.AspNetCoreTemplate startup pattern (Program.Main, LaunchProfileHelper, branch-specific appsettings) and the launch profile design (Development, Infra, Infra-<Qualifier>; profile name = environment name). Use when creating a repository or solution, reviewing root files, /doc or .sln structure, writing Program.Main or launchSettings.json, choosing output paths or adding plugins / dynamic loading to a host, or when a service behaves differently from Visual Studio vs. as EXE. Snapshot; escalate upstream for library work.
 metadata:
   snapshot-date: "2026-10-19"
 ---
@@ -262,7 +262,7 @@ dotnet/
 └── dist/                         # build output, see Build Output Layout (dist)
     ├── Shared/<tfm>/             # packaged / shared libraries (+ their peer dependencies)
     ├── Test/<tfm>/               # test projects, never deployed
-    └── <ArtifactName>/<tfm>/     # runnable bundle per Web API / EXE
+    └── <ArtifactName>/           # runnable bundle per Web API / EXE (no <tfm> subfolder)
 ```
 
 - **`changelog.md` is always a solution item** (`..\doc\changelog.md`), so the pending changes are visible in the IDE. Every `.nuspec` is a solution item, too.
@@ -272,7 +272,7 @@ dotnet/
 
 ### Build Output Layout (dist)
 
-Landscape convention (user decisions 2026-10-24, extended 2026-11-30). Below `dist` there is always exactly one intermediate level that groups the output into **artifacts**: `dist/<Artifact>/<tfm>/`. Each artifact folder is something that is shipped or handled as one unit. No further levels exist (no `dist/<Artifact>/<Sub>/<tfm>/`, no `<tfm>` directly below `dist`). Project file implementation: see `dotnet-sdk-style-project-files`, sections 4 and 6.
+Landscape convention (user decisions 2026-10-24, extended 2026-11-30, revised 2026-12-01). Below `dist` there is always exactly one intermediate level that groups the output into **artifacts**. Only the two well-known library-like artifacts are split by target framework: `dist/Shared/<tfm>/` and `dist/Test/<tfm>/`. Runnable artifacts have **no** target framework subfolder: `dist/<ArtifactName>/`. Each artifact folder is something that is shipped or handled as one unit. No further levels exist (no `dist/<Artifact>/<Sub>/<tfm>/`, no `<tfm>` directly below `dist`). Project file implementation: see `dotnet-sdk-style-project-files`, sections 4 and 6.
 
 ```text
 dist/
@@ -281,22 +281,22 @@ dist/
 │   └── net10.0/
 ├── Test/                         # well-known: test projects
 │   └── net10.0/
-├── WebApi/                       # example: runnable artifact
-│   └── net10.0/
-└── ToolA/                        # example: runnable artifact
-    └── net8.0/
+├── WebApi/                       # example: runnable artifact (flat, no <tfm>)
+└── ToolA/                        # example: runnable artifact (flat, no <tfm>)
 ```
 
 | Artifact | Who builds into it | Content |
 | --- | --- | --- |
 | `Shared` (well-known) | Libraries / APIs: a) shipped as NuGet package, b) common base libraries of several other artifacts (e.g. plugins), c) test-support libraries (an API artifact that is shipped, e.g. `*.Testing`) | The library's own files plus its peer dependencies (see below). **The only source for NuGet packages.** Never deployed as a whole. |
 | `Test` (well-known) | Test projects | Test assemblies and everything they need. Kept apart from `Shared` so that tests can never be packaged or deployed. |
-| `<ArtifactName>` | Runnable artifacts (Web API, Windows EXE, tool) | Clean bundle of one operable artifact with all its references and content. |
+| `<ArtifactName>` | Runnable artifacts (Web API, Windows EXE, tool) | Clean bundle of one operable artifact with all its references and content, directly in `dist/<ArtifactName>/`. |
 
 Rules:
 
 - **`Shared` and `Test` are reserved names**; no runnable artifact may be called that way. Every runnable artifact has its own folder; artifacts never share a folder.
 - `<ArtifactName>` is set explicitly in the `OutputPath` of the host project (normally the product or assembly name of the artifact).
+- **Runnable artifacts have no target framework subfolder** (decision 2026-12-01; tests excepted). Rationale: a runnable artifact is a product, not a library - it is not offered in several compilations side by side, so a `<tfm>` level carries no information. Deployment becomes more stable: build, release and deployment pipelines reference `dist\<ArtifactName>\` only, and a framework change (e.g. `net8.0` -> `net10.0`, `net10.0` -> `net10.0-windows`) does not touch them; with a `<tfm>` level its name would be baked into every pipeline. In the rare case that a product really has to be shipped in two compilations, these are two artifacts with separate names (e.g. `ToolA` and `ToolA.Net48`), not two `<tfm>` folders.
+- `Shared` and `Test` keep the `<tfm>` level: `Shared` is the multi-targeted packaging source (`lib/<tfm>`), and test projects may run against several target frameworks.
 - **NuGet packages are packed exclusively from `dist\Shared\<tfm>\`** (see `nuget-semantic-versioning-kvu`, section 4). Because `Shared` also contains third-party peer dependencies, a `.nuspec` lists the library's own files explicitly - never a wildcard over the folder.
 - **Test support is not test**: a test-support library is an API artifact meant to be shipped, so it builds into `Shared`. Only the test projects themselves build into `Test`.
 - **Bundles are produced by MSBuild itself**: redirection of the build output (`OutputPath`), copy-local of references and content items (`CopyToOutputDirectory`), plus - where needed - the standard `CopySharedDist` target below. No make- / batch-like scripts that assemble the bundle; no further custom copy targets without a documented reason in the project file.
@@ -322,7 +322,8 @@ A runnable artifact or the `Test` artifact may need libraries that it does not r
 - **It copies everything** from `dist\Shared\<tfm>\`, not a selection: nobody knows which further peer dependency a needed library brings along, and a hand-picked list breaks silently as soon as that changes.
 - **It runs before the build** (`BeforeTargets="BeforeBuild"`), never after: the artifact's own output and copy-local references are written afterwards and therefore overwrite name collisions - **the artifact has the last word**.
 - **Lean first**: add the target only to artifacts that really need non-referenced libraries; artifacts with hard references only stay lean.
-- **Agents propose it firmly** as soon as an artifact moves towards dynamic loading: plugins, `ComponentDiscovery`, type activation by name, `Assembly.Load*` / `AssemblyLoadContext`, configuration that names assemblies or types. Do not wait until a missing DLL shows up at runtime.
+Do not wait until a missing DLL shows up at runtime.
+- **Detect plugin hosts actively - especially when converting output paths**: an artifact can be a plugin host by design although no `Assembly.Load*` appears in its code yet (loading via configuration or conventions, or a discovery mechanism that is planned or lives in a referenced library). Searching the code for dynamic loading and finding nothing is **no** evidence that hard references suffice. Strong hints: a library in `Shared` that no runnable artifact references (e.g. one of several connectors / adapters / providers of a common contract), several interchangeable implementations of one contract, a host-side registry or factory for them. If the role of an artifact is not certain, ask the user before finishing - never decide silently against `CopySharedDist`. Every runnable artifact of such a host (e.g. a WinForms and an ASP.NET Core variant of the same application) gets its own `CopySharedDist` and its own solution project dependencies.
 - **No runtime bridges into `dist\Shared`**: agents prevent code or configuration that loads assemblies from `dist\Shared` (or any other artifact folder) at runtime - e.g. probing paths, `AssemblyResolve` handlers or plugin directories pointing to `..\Shared`. Every artifact is self-contained. Such a bridge needs an explicit justification and discussion with the user and, if accepted, a decision record (`doc/decisions/`).
 - **Build order is not enforced by MSBuild**: the artifact does not reference the libraries it copies, so they may not be built yet when the artifact builds. Ensure the order via the project dependencies of the solution configuration (Visual Studio: *Project Dependencies*; `.sln`: `ProjectSection(ProjectDependencies)`). Without it, the first build of a clean checkout (e.g. on the build server) misses the plugins.
 - **Visual Studio's fast up-to-date check** does not know the copied files: if only a plugin changed, Visual Studio may skip the artifact and leave the old copy. Use *Rebuild* of the artifact in that case.
