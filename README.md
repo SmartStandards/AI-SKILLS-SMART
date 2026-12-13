@@ -13,7 +13,7 @@ How snapshot skills are built, refreshed and retired is defined in [smart-skill-
 | [smart-skill-maintaining-guidelines](.agents/skills/smart-skill-maintaining-guidelines/SKILL.md) | Rules of this repository (not a snapshot), incl. the recurring instruction scope cleanup | - | 2026-10-22 |
 | [smart-standards-library-ecosystem](.agents/skills/smart-standards-library-ecosystem/SKILL.md) | Index of all repositories of the landscape (not a snapshot, not copied) | all | - |
 | [include-additional-mandatory-skills](.agents/skills/include-additional-mandatory-skills/SKILL.md) | Template skill (leading source here, may be duplicated) | - | - |
-| [master-architect](.agents/skills/master-architect/SKILL.md) | General skill: capability-first architecture and wire-up reasoning (not a snapshot) | - | - |
+| [master-architect](.agents/skills/master-architect/SKILL.md) | General skill: capability-first architecture and wire-up reasoning, AI as a replaceable base layer (not a snapshot) | - | - |
 | [additional-fields-via-smart-extensiondata](.agents/skills/additional-fields-via-smart-extensiondata/SKILL.md) | General skill: unknown JSON fields via SmartExtensionBag (not a snapshot) | - | - |
 | [dotnet-t4-source-embedding](.agents/skills/dotnet-t4-source-embedding/SKILL.md) | General skill: embedding foreign C# sources via T4 (not a snapshot) | - | - |
 | [asp-net-core-development-guidelines](.agents/skills/asp-net-core-development-guidelines/SKILL.md) | General skill: designed-state application bootstrap (canonical Program.Main, partial hooks) and explicit controller exposure in ASP.NET Core (not a snapshot) | - | - |

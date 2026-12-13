@@ -25,7 +25,7 @@ Template skills are not snapshots. This repository is their leading source; they
 
 General skills are not snapshots of one repository but cross-cutting, publishable knowledge about working with the landscape. This repository is their leading source. They follow the admission and neutrality rules, but not the snapshot naming prefix, the three layers or the snapshot status block.
 
-- `master-architect` - capability-first architecture and wire-up reasoning.
+- `master-architect` - capability-first architecture and wire-up reasoning, AI as a replaceable base layer.
 - `additional-fields-via-smart-extensiondata` - round-tripping unknown JSON fields via the SmartExtensionBag pattern.
 - `dotnet-t4-source-embedding` - embedding foreign C# sources via T4 templates instead of package references.
 - `asp-net-core-development-guidelines` - designed-state application bootstrap (canonical `Program.Main`, partial hooks) and explicit controller exposure in ASP.NET Core.
