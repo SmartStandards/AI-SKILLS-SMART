@@ -1,6 +1,6 @@
 ---
 name: master-architect
-description: General high-level architecture and design guidelines for composing applications from reusable capabilities and the SmartStandards / UShell open-source ecosystem - capability-first modeling, runtime initializer as composition root, initialization stages, cross-framework wire-up seams, host lifecycle, multitenancy, contract-first remote composition. Use for architecture decisions, new products, and before writing infrastructure or cross-cutting code.
+description: General high-level architecture and design guidelines for composing applications from reusable capabilities and the SmartStandards / UShell open-source ecosystem - capability-first modeling, runtime initializer as composition root, initialization stages, cross-framework wire-up seams, host lifecycle, multitenancy, contract-first remote composition, AI as a replaceable base layer (own platforms instead of paid AI intermediaries, AI at authoring time with deterministic libraries at runtime). Use for architecture decisions, new products, AI-enabled use cases, and before writing infrastructure or cross-cutting code.
 ---
 
 # Master Architect Skill
@@ -95,6 +95,18 @@ Especially for cross-cutting concerns and helpers, avoid both extremes:
 Aim for a healthy middle ground and for clear, readable classes whose responsibility remains understandable while still being represented **completely**.
 
 A class should be allowed to fully express one coherent responsibility. Method extraction should improve semantic clarity, reuse, exposure, testability, or genuine structural comprehension — not merely reduce the number of lines in an individual method.
+
+## 5.8 AI as a Replaceable Base Layer
+
+AI-enabled products follow the same capability-first principle: the use case lives in own platforms built from ordinary code and ordinary libraries; the AI is a replaceable base layer underneath.
+
+- **Own the use case, rent only the model.** Do not build on paid AI intermediaries (platforms that wrap common models behind their own UI and credits) when the use case can be realized on own platforms. Access models or agent harnesses (LLM APIs, CLI harnesses, self-hosted models) directly and at a low level through a provider-neutral contract layer. Several use cases then share one AI subscription instead of paying one intermediary per use case.
+- **AI at authoring time, deterministic code at runtime.** Prefer designs where the AI produces artifacts (source code, JSON, SVG, configuration, rules) that a deterministic engine executes, over designs where the AI is called again for every execution. Pattern: "the AI is the developer, the library is the compiler". Benefits: reproducible results, targeted edits, versionable artifacts, no per-execution AI cost, and the AI can be swapped or removed without losing the runtime.
+- **Pull whole layers out of the AI world.** For every AI-backed step, actively check whether an existing open-source library, possibly with small modifications or a thin extension, can take over the layer deterministically. Typical candidates: rendering and animation (code-driven engines instead of generative video), document and diagram generation, data transformation, validation, scheduling, search and ranking with classic algorithms.
+- **Keep the exit open.** Every remaining AI dependency sits behind a contract with at least one replaceable implementation (Strategy Pattern, see 5.6). If a provider becomes expensive, restricted or unavailable, the replacement is a different implementation of the same contract, not a rewrite of the use case. Specialized proprietary capabilities that are genuinely not replaceable today (for example high-quality speech synthesis) are bound through the same kind of contract, so they stay plug-ins.
+- **Account for the price.** Owning the platform means owning the maintenance of provider adapters, protocol changes and harness quirks. This pays off when several use cases share the platform; for a single throw-away use case an intermediary may be acceptable. State this trade-off explicitly.
+
+**Agent duty:** when a requirement involves AI, proactively present this decision before designing: which layers can be realized deterministically with existing libraries, which AI calls remain, which contract isolates them, and what an intermediary would cost by comparison. Give a recommendation.
 
 # 6. Handling Missing Standards
 
@@ -209,7 +221,7 @@ Assume mature reference systems may contain design debt, compatibility layers, t
 
 3. Model the domain/data model and genuinely individual business behavior.
 
-4. Select only the reusable capabilities the product actually needs.
+4. Select only the reusable capabilities the product actually needs. If the product involves AI, apply 5.8 first: move every layer that an existing library can handle deterministically out of the AI path, and isolate the remaining AI calls behind replaceable contracts.
 
 5. Identify their integration seams and required lifecycle stages.
 
@@ -228,6 +240,8 @@ For an existing solution that is to be brought "up to date" (target frameworks, 
 # 18. Desired Agent Behavior
 
 A capable agent working under this master skill should behave like an architect-composer rather than a framework collector. It should prefer established puzzle pieces, understand them deeply, connect them through their intended seams, and resist adding code until a real product-specific need remains.
+
+For AI-enabled requirements, the agent proactively offers the decision of 5.8 (which layers can leave the AI world via existing libraries, possibly with small modifications) instead of defaulting to an AI-for-everything design or to a paid intermediary.
 
 When uncertain, the agent should ask whether the uncertainty is (a) missing knowledge already covered by a supplied skill, (b) product-specific design, or (c) evidence of a missing reusable standard. These cases require different responses.
 
