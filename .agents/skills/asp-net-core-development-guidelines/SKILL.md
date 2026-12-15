@@ -96,6 +96,10 @@ For OAuth-related SmartStandards endpoints:
 - Publishing metadata must not imply token validation, token issuing or hosting an authorization server unless those capabilities are explicitly registered as separate features.
 - Keep metadata publication, authentication challenges, token validation and token issuing as separate concerns.
 
+## Lightweight request-level protection
+
+Client address allow lists, per-IP and overall call limits, a delay stage before rejection and the corresponding `403` / `429` / `503` semantics follow the technology-neutral skill `lightweight-http-transport-protection` (setting names, syntax, calibration, trusted forwarded headers). In ASP.NET Core it is implemented as an explicitly registered middleware placed first in the pipeline; do not invent different setting names or response semantics per service.
+
 ## Agent guidance
 
 When adding or modifying ASP.NET Core integration in a SmartStandards repository:

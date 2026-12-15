@@ -181,6 +181,7 @@ Layout and readability follow `csharp-coding-standards` (sections 4, 8, 9), so t
 - An external login must go through `wp_signon()` / the `authenticate` filter instead of setting auth cookies directly; otherwise 2FA and lockout plugins are bypassed.
 - Plugins that need external access tokens consume the token infrastructure (`WP-AuthTokenHandling`) instead of implementing OAuth themselves.
 - Outgoing HTTP via `wp_remote_*`, HTTPS only, credentials never inside URLs.
+- Lightweight request-level self-protection (client address allow lists, per-IP and overall call limits, `403` / `429` / `503` semantics, trusted forwarded headers) follows `lightweight-http-transport-protection`, including its WordPress mapping (earliest hook, counters in APCu / object cache, delay stage off by default).
 
 
 ### SPA hosting and protected execution

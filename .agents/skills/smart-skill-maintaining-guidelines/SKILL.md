@@ -35,6 +35,8 @@ General skills are not snapshots of one repository but cross-cutting, publishabl
 - `nuget-semantic-versioning-kvu` - changelog-driven semantic versioning with KVU: changelog rules, `.nuspec` pre-processor configuration, command line, build pipeline procedure.
 - `asp-engine-webview-coupling` - WinForms/WebView2 utilities coupled to an in-memory ASP.NET Core engine with UJMW services, embedded UI resources and dual hosting.
 - `refactoring-processes` - standardized
+- `lightweight-http-transport-protection` - technology-neutral lightweight HTTP protection: client allow lists, call limits, delay stage, response semantics, trusted forwarded headers.
+- `visualstudio-integrated-ai-pitfalls-troubleshooting` - pitfalls
 
 ## Purpose of This Repository
 

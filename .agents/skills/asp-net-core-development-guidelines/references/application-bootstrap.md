@@ -21,6 +21,8 @@ There are two standardization levels:
 
 Where `Program.Main` physically lives in a given shared-project / host setup depends on the architecture of the solution; check the project context and never generate it twice.
 
+File naming convention (SmartStandards templates, decided 2026-12): the hosting half lives in `Program.Main.cs` of the host project; the application half lives in `Program.cs` (same project) or `Program.Configure.cs` (when distributed via a shared project). `Program.Main.cs` only contains the visible basic IOC order and calls to helpers - larger generic logic belongs either into the NuGet package `SmartStandards.WebApiDependencies` (ASP-only) or into T4-embeddable single-file adapters (e.g. `WindowsServiceAspNetCoreAdapter`, `SelfHostingCertificateGenerator`). Host creation (`Microsoft.AspNetCore.SelfHosting.SmartStandardsSelfHosting`) is a lower initialization level than the service/middleware wiring of `SmartStandardsCheapInitializer` and is kept in a separate class/namespace. The vanilla ASP.NET Core template intentionally does not use the CheapInitializer.
+
 ## 3. Canonical `Program.Main`
 
 `Program` is `public static partial class Program`. The following block is the **verbatim reference**. Namespace and usings are omitted on purpose; they belong to the respective project.
@@ -341,7 +343,6 @@ See chapters 3 (canonical `Main`), 4 and 5 (hook implementations), 7 (configurat
 - Namespace detection without declaration or comment.
 - Conflict between ambient-first rule and a documented double registration.
 - Replacement source for real usages of removed version fields.
-- Physical location of `Program.Main` in shared-project / multi-host setups.
 
 ## 16. Maintaining This Document
 
