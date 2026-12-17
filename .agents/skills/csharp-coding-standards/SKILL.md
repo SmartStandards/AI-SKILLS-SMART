@@ -1,8 +1,6 @@
 ---
 name: csharp-coding-standards
 description: MANDATORY implementation constraint for writing, generating, reviewing or refactoring any C# source code - conservative, explicit C# coding standards ("syntactic salt over syntactic sugar"). Covers no var, explicit types, defensive nullability, _PascalCase fields and constants, this. qualification, one type per source file (nested types via partial container files, exceptions for families of trivial generic variants), namespaces mirrored by subfolders and non-namespace grouping folders in square brackets ([Enums]), expanded properties, XML summary documentation, brace and else/catch/finally layout, vertical whitespace and semantic grouping (no compressed method bodies), no ternary operator, parenthesized lambda parameters, arrays at API boundaries, purposeful exception handling with DevLogger.LogError, trace logging via DevLogger.LogTrace, no async/await by default, Newtonsoft.Json instead of System.Text.Json, no P/Invoke without approval, reserved placeholder syntaxes (_FOO_, #FOO#, {Foo}, [Foo]; prohibited (Foo), %FOO%), migration of existing code, documentation and test deliverables, and the leading .editorconfig (assets) mirrored into every repository. Load before producing C# code and use its agent checklist before returning code.
-metadata:
-  version: "2026-12-01"
 ---
 
 # C# Coding Standards and AI Implementation Rules

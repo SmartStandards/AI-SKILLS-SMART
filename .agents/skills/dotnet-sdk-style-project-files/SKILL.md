@@ -1,8 +1,6 @@
 ---
 name: dotnet-sdk-style-project-files
 description: Designed state of SDK-style .NET project files (.csproj) - canonical section order (PROJECT, META DATA, BUILD, REFERENCES, INCLUDEs and FILEs, GENERATED FILES, SHARED PROJECTS), identity and metadata alignment (AssemblyName = PackageId = Description = file name, SourceContext assembly attribute), the canonical BUILD block (role-based OutputPath ..\..\dist\Shared / Test / <ArtifactName> with SDK target-framework suffix, peer dependencies in Shared, documentation file, custom compiler symbols NET_CORE;NET_8_;NET_10_;NET_10, Debug/Release deltas only, no x86/x64 duplication), project-type modules (library, contract, web, test, WinForms, hybrid WinForms + WebView2 + ASP.NET Core) and conditional feature templates (references, shared projects, T4, resx/settings, file exclusion, appsettings, embedded SPA, custom targets, CopySharedDist pre-build copy for plugins), plus pitfalls, validation checklist and a secondary migration algorithm. Load before creating, normalizing, reviewing or migrating any .csproj.
-metadata:
-  version: "2026-12-01"
 ---
 
 # SDK-Style .NET Project Files

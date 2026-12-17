@@ -1,8 +1,6 @@
 ---
 name: wordpress-plugin-development-guidelines
 description: Uniform conventions for building WordPress plugins in the landscape - starting a new plugin (project language, minimum versions), repository layout of a plugin repository (WP-<Name>, one top-level plugin folder = slug, doc/, .kvu/, GitHub Actions release), the entry file <slug>.php (header fields, ABSPATH guard, pipeline-managed SELF-UPDATE block, autoloader, activation and boot hooks), PSR-4 namespaced classes with C#-like readable formatting, naming and prefixing of options, tables, hooks and REST routes, admin pages (capabilities, nonces, settings), data storage and uninstall (data is kept), security basics, testing without a WordPress installation, and what an agent must never edit by hand. Load when creating a new WordPress plugin, adding features to an existing plugin, reviewing plugin code, or bringing a plugin repository in line with the other plugins.
-metadata:
-  version: "2026-11-24"
 ---
 
 # WordPress Plugin Development Guidelines

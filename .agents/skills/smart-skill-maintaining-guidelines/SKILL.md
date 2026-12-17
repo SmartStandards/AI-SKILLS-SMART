@@ -1,8 +1,6 @@
 ---
 name: smart-skill-maintaining-guidelines
 description: MANDATORY and AUTHORITATIVE for ALL work inside this repository (AI-SKILLS-SMART) - load FIRST, before creating, editing, reviewing, refreshing, renaming or deleting any skill here. Defines how the official, public SmartStandards and UShell open-source landscape is consolidated into snapshot skills (cached essentials, snapshot date with staleness alarm, escalation edge to the upstream repositories and their skills) and how new knowledge is written back upstream. Also load when a snapshot's age, staleness alarm or escalation is in question, and for the recurring local instruction scope cleanup - scanning repository- and user-level agent instruction files (Copilot, Claude, AGENTS.md, Cursor, ...) for misplaced general rules and moving them into skills.
-metadata:
-  snapshot-date: "2026-10-22"
 ---
 
 # Skill Maintaining Guidelines (AI-SKILLS-SMART)

@@ -1,8 +1,6 @@
 ---
 name: asp-engine-webview-coupling
 description: Default pattern for every locally executable Windows tool with a UI and for web UIs in general - a TypeScript UI layer in WebView2 inside a .NET WinForms EXE with a real, in-memory ASP.NET Core engine behind it (WebViewAspNetCoreAdapter from the SmartStandards AspNetCoreTemplate, embedded via T4), so the UI talks to genuine UJMW services instead of a proprietary host bridge. Covers where the logic lives (portable / statically hosted apps - all logic in TypeScript, host = convenience; Windows tools or apps with a server backend - protectable business logic in .NET), serving one embedded classic-script bundle (no wwwroot), the native message channel for push and frequent traffic, host capabilities, static deliverable and app icon, dual hosting in the EXE and a web host, and responsive UIs via UJMW long-running operations. Load when creating or reviewing a WebView2 desktop app, when choosing between postMessage bridge and in-process HTTP, or when a UI should later become a UShell module.
-metadata:
-  version: "2026-11-24"
 ---
 
 # ASP Engine / WebView Coupling

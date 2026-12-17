@@ -1,8 +1,6 @@
 ---
 name: nuget-semantic-versioning-kvu
 description: Changelog-driven semantic versioning with KVU (KornSW VersioningUtil) - changelog.md as release database, versioninfo.json, change classification (patch, New Feature, Breaking Change, 0.x rule, **MVP**), git fallback, pre-releases from branch names, versions in .csproj / AssemblyInfo / package.json / .nuspec, initial changelog.md / versioninfo.json for new repositories, the package design (one multi-target package per library, standalone .nuspec template), the .nuspec pre-processor (versioningTwins, dependencySync, constraintLevel), the kvu command line (DoMagic, ...), the Azure DevOps pipeline procedure (DoMagic before the build, commit back "-> VERSIONING [skip ci]"), and a GitHub Actions variant for WordPress plugins (Python release script, self-update). Load when reading or writing changelog.md or versioninfo.json, computing a version, editing .nuspec dependencies or the KVU comment, setting up or debugging a KVU pipeline, or adding automatic versioning / self-update to a WordPress plugin repository.
-metadata:
-  version: "2026-10-23"
 ---
 
 # NuGet Semantic Versioning with KVU

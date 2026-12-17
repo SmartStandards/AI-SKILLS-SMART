@@ -1,8 +1,6 @@
 ---
 name: smart-standards-library-ecosystem
 description: Index and routing authority for the SmartStandards / UShell open-source library landscape (incl. admitted KornSW repositories) - which repositories exist, their GitHub owner and clone URL, local folder name, role, problem domain, own upstream skills, matching snapshot skill, and which repositories are excluded (legacy, proof of concept, private). Use when an unknown open-source package, repository or component appears; when looking for the repository, clone URL or skills of a library such as FUSE-fx, UJMW, SmartAmbience, ComponentDiscovery, AuthTokenHandling, KVU, UniversalBFF or UShell; before writing helper or cross-cutting code that a library of this landscape may already own; or when asked about the role or successor of a library.
-metadata:
-  version: "2026-10-21"
 ---
 
 # SmartStandards Library Ecosystem (Index)
