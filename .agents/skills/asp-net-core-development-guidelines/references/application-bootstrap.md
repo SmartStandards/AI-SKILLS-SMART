@@ -81,11 +81,17 @@ public static partial class Program {
 
       IConfiguration config = builder.Configuration;
 
+      //DI validation, user secrets, static web assets also for 'Private'/'Internal' (+ guard: 'ProdMode' vs. 'Development')
+      builder.ApplyDevelopmentDefaultsUnlessProdMode();
+
       OnConfigureServices(builder.Services, config);
 
       WebApplication app = builder.Build();
       // :IHost 
       // :IApplicationBuilder
+
+      //setting 'ProdMode' (missing = derived from the environment name, see 'IsProdMode')
+      app.UseDeveloperExceptionPageUnlessProdMode(config);
 
       //ushell hosting ook, aber nicht zus dateien
       app.UseDefaultFiles();
@@ -97,6 +103,8 @@ public static partial class Program {
 
   }
 ```
+
+The developer exception page and the builder-phase development defaults are part of the canonical `Main` (decided 2026-12): `ApplyDevelopmentDefaultsUnlessProdMode` (DI validation, user secrets, static web assets for every environment with `ProdMode = false`; throws if `ProdMode = true` meets the environment `Development`) and `UseDeveloperExceptionPageUnlessProdMode` (package `SmartStandards.WebApiDependencies`); both evaluate the setting `ProdMode` - the explicit replacement for `IsDevelopment()`, which cannot express that several environments (`Private`, `Internal`) are development. Default rule and background: `smart-solution-and-project-structure`, section `Exposure Levels and ProdMode`. Existing hosts get this line added when their `Main` is brought up to date; a `UseDeveloperExceptionPage()` call inside the hooks is then removed (the helper is idempotent, also when the `SmartStandardsCheapInitializer` calls it again).
 
 Custom code belongs into the hooks or their helper methods, never into `Main`. Only if custom hosting code can **technically only** be placed in `Main`, a deviation may be added after checking and asking the user; it must be marked immediately and unambiguously with `//HACK:`. `//HACK:` is an exception, not a general extension point (see chapter 10).
 
@@ -137,7 +145,7 @@ static partial void OnRunApplication(
 
 ## 6. Ordering and Pipeline Invariants
 
-- `app.UseAmbientFieldAdapterMiddleware();` MUST be the **first statement** of the `OnRunApplication` body: no variable, DI resolution, configuration read or other middleware before it. This does not claim it is the first middleware of the whole pipeline - `Main` already calls `app.UseDefaultFiles()` before the hook, which is not a violation.
+- `app.UseAmbientFieldAdapterMiddleware();` MUST be the **first statement** of the `OnRunApplication` body: no variable, DI resolution, configuration read or other middleware before it. This does not claim it is the first middleware of the whole pipeline - `Main` already calls `app.UseDeveloperExceptionPageUnlessProdMode(config)` and `app.UseDefaultFiles()` before the hook, which is not a violation.
 - Keep all other service and middleware orders, unless a known technical dependency, an explicit user decision or a documented local constraint requires otherwise. Do not reorder `UseStaticFiles()`, `UseHttpsRedirection()`, `UseRouting()`, `UseCors()`, `UseAuthentication()`, `UseAuthorization()`, `UseEndpoints()` or `MapControllers()` without reason.
 - Comments such as "must be before X" or "CORS: must be between `UseRouting` and `UseEndpoints`" are serious technical evidence. If the actual order contradicts such a comment, raise it as a question; neither "fix" it silently nor ignore the comment.
 - The standard does **not** require `UseAuthentication()`, `UseAuthorization()`, `UseStaticFiles()` or a runtime initializer in every application. Take over only mechanisms that are actually needed / originally present.
@@ -265,7 +273,7 @@ static partial void OnRunApplication(
 ```
 
 - Do **not** repeat `CreateBuilder`, `Build` and `Run` in the partial implementation; the canonical `Main` contains them. Do not keep them as commented-out lines either - only real deviations are preserved.
-- `builder.Services` becomes `services`, `builder.Configuration` becomes `config`; `app.Environment.IsDevelopment()` may become `environment.IsDevelopment()`.
+- `builder.Services` becomes `services`, `builder.Configuration` becomes `config`. `app.Environment.IsDevelopment()` checks are reported with the proposal `config.IsProdMode(environment)` (behavior change for environments other than `Development`, therefore not silent); an `if (IsDevelopment()) app.UseDeveloperExceptionPage();` block is covered by the canonical `Main` and dropped.
 - Configuration values needed after build are read again via `config` if local variables are not available across the hook boundary. No additional global fields as a workaround.
 - Database migrations, singleton initializations and static assignments performed before `Build` stay in the pre-build phase; do not move them into `OnRunApplication` automatically. Migrations that ran after `Build` may stay in the run hook, including their error handling (e.g. `try`/`catch` with `app.Logger.LogError`).
 - Collecting non-assignable deviations as a commented block at the end of the file is a review / fallback pattern only, not the goal. Assign properly where possible; otherwise ask or use an approved `//HACK:`.

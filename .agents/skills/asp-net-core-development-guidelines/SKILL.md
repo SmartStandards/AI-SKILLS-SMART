@@ -20,6 +20,7 @@ Core invariants:
 - `Program` is `public static partial class Program`; `Program.Main` is a canonical, immutable artifact - never reformat or modernize it (also exempt from `csharp-coding-standards`). Custom hosting code that technically can only live in `Main` needs approval and a `//HACK:` marker.
 - Exactly two hooks with fixed signatures: `OnConfigureServices(IServiceCollection services, IConfiguration config)` before build, `OnRunApplication(WebApplication app, IConfiguration config, IServiceProvider services, IWebHostEnvironment environment, IHostApplicationLifetime lifetime)` after build.
 - `app.UseAmbientFieldAdapterMiddleware();` is the first statement of `OnRunApplication`; all other orders are kept.
+- Development-only behavior is bound to the setting `ProdMode` (`config.IsProdMode(environment)`), never to `IsDevelopment()` (which cannot express that several environments are development); the canonical `Main` applies the developer exception page via `app.UseDeveloperExceptionPageUnlessProdMode(config)`.
 - No static `Configuration` storage; pass `config` explicitly.
 - `AspWebApiRuntimeInitializer` only if originally used; `OnApplicationReady(app)` is then the last statement.
 - Migration never changes semantics, order, variable names or security-relevant configuration on its own; ask instead of guessing.

@@ -1,6 +1,6 @@
 ---
 name: smart-solution-and-project-structure
-description: Repository conventions and the ASP.NET Core hosting template of the SmartStandards landscape - default branch master, default license (MIT + Commons Clause), repository layout (README, LICENSE, AGENTS.md, CLAUDE.md, .editorconfig, .agents/skills, /doc structure, changelog.md), .NET names without vendor prefix, .sln folder layout, dist build output layout (dist/Shared/<tfm>, dist/Test/<tfm>, runnable artifacts flat in dist/<ArtifactName>, peer dependencies in Shared, CopySharedDist for plugins), the SmartStandards.AspNetCoreTemplate startup pattern (Program.Main, LaunchProfileHelper, branch-specific appsettings) and launch profiles (Development, Infra, Infra-<Qualifier>). Use when creating a repository or solution, reviewing root files, /doc or .sln structure, writing Program.Main or launchSettings.json, choosing output paths, adding plugins to a host, or when a service behaves differently in Visual Studio vs. as EXE. Snapshot; escalate upstream for library work.
+description: Repository conventions and the ASP.NET Core hosting template of the SmartStandards landscape - default branch master, default license (MIT + Commons Clause), repository layout (README, LICENSE, AGENTS.md, CLAUDE.md, .editorconfig, .agents/skills, /doc structure, changelog.md), .NET names without vendor prefix, .sln folder layout, dist build output layout (dist/Shared/<tfm>, dist/Test/<tfm>, runnable artifacts flat in dist/<ArtifactName>, peer dependencies in Shared, CopySharedDist for plugins), the SmartStandards.AspNetCoreTemplate startup pattern (Program.Main, LaunchProfileHelper, branch-specific appsettings), exposure levels as launch profiles (Private, Internal, Public) and setting ProdMode instead of IsDevelopment. Use when creating a repository or solution, reviewing root files, /doc or .sln structure, writing Program.Main or launchSettings.json, choosing output paths, adding plugins to a host, or when a service behaves differently in Visual Studio vs. as EXE. Snapshot; escalate upstream for library.
 ---
 
 # Solution and Project Structure (Snapshot)
@@ -18,8 +18,8 @@ How SmartStandards repositories and hosts are structured and started. This skill
 
 ## Snapshot Status
 
-- Snapshot date: 2026-10-19
-- Synchronized against: AspNetCoreTemplate @ 1c97a14 (package 10.0.14)
+- Snapshot date: 2026-12-17
+- Synchronized against: AspNetCoreTemplate @ 6b4dc24 + working tree (package 10.0.20 + `ProdMode` / exposure levels, upcoming)
 - Staleness thresholds: fresh < 90 days, aging 90-180 days, stale > 180 days
 - Volatility: low
 
@@ -31,7 +31,8 @@ Apply the alarm logic from `smart-skill-maintaining-guidelines` before relying o
 - Only two profile values are applied: the environment (`ASPNETCORE_ENVIRONMENT`, fallback `DOTNET_ENVIRONMENT`) and the URLs (`applicationUrl`, split at `;`). Other `environmentVariables`, `commandName`, `launchBrowser`, `launchUrl`, `iisSettings` are ignored.
 - `launchSettings.json` is searched relative to the helper assembly (`./`, `./Properties/`, `../Properties`, `../../Properties`); copy `Properties/launchSettings.json` to the output directory.
 - `AddBranchSpecificConfigurationFiles()` adds optional `appsettings.<Branch>.json` and `appsettings.<Environment>.<Branch>.json` (branch via `git rev-parse --abbrev-ref HEAD`). They are appended after `CreateBuilder` and therefore override environment variables and command-line arguments. Without Git (normal on servers) nothing is added.
-- `SmartStandardsCheapInitializer.OnConfigureServices` / `OnRunApplication`: default wiring of logging, controllers, UJMW, SmartStandards-flavored Swagger, static files, `UseAmbientFieldAdapterMiddleware`, developer exception page unless `ProdMode` is `true`, HTTPS redirection, permissive CORS, authorization, `MapControllers`.
+- `SmartStandardsCheapInitializer.OnConfigureServices` / `OnRunApplication`: default wiring of logging, controllers, UJMW, SmartStandards-flavored Swagger, static files, `UseAmbientFieldAdapterMiddleware`, developer exception page via `UseDeveloperExceptionPageUnlessProdMode` (idempotent, normally already applied by `Program.Main`), HTTPS redirection, permissive CORS, authorization, `MapControllers`.
+- `config.IsProdMode(environment)` (`SmartStandardsProdModeExtensions`) is the explicit replacement for `IsDevelopment()`: setting `ProdMode` wins; if missing, `Development`, `Dev`, `Local`, `Internal`, `Private` (case-insensitive) mean `false`, everything else `true`. See `Exposure Levels and ProdMode`.
 
 ## Typical Usage
 
@@ -57,6 +58,12 @@ builder.AddBranchSpecificConfigurationFiles();
 if (launchProfileHelper.TryGetUrlsFromLaunchProfile(explicitLaunchProfile, out string[] explicitUrls)) {
   builder.WebHost.UseUrls(explicitUrls);
 }
+builder.ApplyDevelopmentDefaultsUnlessProdMode();
+// ... OnConfigureServices(builder.Services, config);
+WebApplication app = builder.Build();
+app.UseDeveloperExceptionPageUnlessProdMode(config);
+app.UseDefaultFiles();
+// ... OnRunApplication(...); app.Run();
 ```
 
 ## Quick Troubleshooting
@@ -69,32 +76,49 @@ if (launchProfileHelper.TryGetUrlsFromLaunchProfile(explicitLaunchProfile, out s
 | Plugin or one of its dependencies missing at runtime (`FileNotFoundException`, type not found by name) | Artifact lacks `CopySharedDist`, the plugin is not built before the artifact, or the plugin library does not copy its peer dependencies into `Shared` | `Build Output Layout (dist)`: copy target, solution project dependencies, `CopyLocalLockFileAssemblies` of the plugin |
 | Environment variable / CLI override seems ignored | A branch file overrides it | Look for `appsettings.<Branch>.json` in the checkout |
 | Branch file not applied | Branch name contains `/`, detached HEAD, or no Git | `git rev-parse --abbrev-ref HEAD` |
-| With profile `Infra`: Swagger, user secrets, developer exception page or static web assets missing (present with `Development`) | Code or framework defaults depend on the environment name `Development` | Search for `IsDevelopment()`, `IsEnvironment(`, `IsProduction()`; see `Launch Profile and Configuration Design` |
+| With profile `Private` / `Internal`: Swagger, diagnostics or developer exception page missing | Code depends on `IsDevelopment()` (only true for `Development`), or `ProdMode` is set explicitly to `true` | Replace `IsDevelopment()` / `IsProduction()` by `config.IsProdMode(environment)`; check `ProdMode` in all appsettings files incl. branch files |
+| Startup throws because `ProdMode` is `true` while the environment is `Development` | Guard: the framework would silently enable development behavior | Set `ProdMode` to `false` (never `true` in `appsettings.Development.json`) or find out why the environment is `Development`; prefer the exposure level names |
+| `Private` / `Internal` host fails at `Build()` with DI validation errors | `ApplyDevelopmentDefaultsUnlessProdMode` enables `ValidateOnBuild` / `ValidateScopes` for `ProdMode = false` | Fix the registration (same as under `Development`) |
 | WebView2 desktop host (in-memory, `WebViewAspNetCoreAdapter`): UI freezes on long requests, SignalR only long-polls | No WebSockets through `WebResourceRequested`; requests are dispatched on the UI thread | Short polling, native push via `PostWebMessageAsJson`; upstream skill, section "WebView2Template" |
 | WebView2 desktop host: `window.open` opens nothing new, right mouse button shows the browser menu | Adapter swallows new windows and enables default context menus | Open windows natively from the host; disable `AreDefaultContextMenusEnabled` after `Attach`; upstream skill, section "WebView2Template" |
 
 ## Launch Profile and Configuration Design
 
-Landscape convention (user decision 2026-10-21), not a snapshot of an upstream repository; it applies to every SmartStandards-style ASP.NET Core host and is part of bringing a solution up to date (`refactoring-processes`, aspect D).
+Landscape convention (user decisions 2026-10-21, revised 2026-12 to exposure levels and `ProdMode`); it applies to every SmartStandards-style ASP.NET Core host and is part of bringing a solution up to date (`refactoring-processes`, aspect D). Leading source: upstream skill of `AspNetCoreTemplate`, section "Exposure Levels, Launch Profiles and `ProdMode`".
 
-### Two Scenarios, Two Profiles
+### Exposure Levels = Launch Profiles
 
-Local development knows only two scenarios. Branch-dependent differences are not a scenario; they live in the branch-specific files.
+The **exposure level** is the shared mental model for "which world am I working in". It applies equally to addressing data backgrounds (databases) and services (endpoint resolving), and it is the name of the launch profile and of the ASP.NET Core environment.
 
-| Profile | `ASPNETCORE_ENVIRONMENT` | Purpose |
-| --- | --- | --- |
-| `Development` | `Development` | Fully local development against local databases and services. Deliberately the ASP.NET Core standard name, so that the framework defaults bound to it (`IsDevelopment()`, automatic user secrets, DI validation, static web assets, template code such as Swagger in development) apply without extra code. |
-| `Infra` | `Infra` | Local development against an already deployed, shared development or integration infrastructure. The deployed state **must match the current code state**. Never meant for production. |
-| `Infra-<Qualifier>` | `Infra-<Qualifier>` | Optional, one per further infrastructure installation (e.g. a separate silo or client group), only if its granularity is not already covered by the branches. |
+| Exposure level | Meaning | Data background | Services | `ProdMode` default |
+| --- | --- | --- | --- | --- |
+| `Private` | Only on my machine (default profile of a developer). | Private (local) database, may break at any time. | Started locally; unknown targets fail loudly instead of falling back. | `false` |
+| `Internal` | Shared work at lab level, no functional guarantee. | Shared development database. | Shared development/lab infrastructure. | `false` |
+| `Public` | What end users work with ("the one" original of the deployed system). | Productive / standard database. | Productive infrastructure. | `true` |
 
-`Development` and `Infra` are the minimum standard of every Web API host. `Development` names the scenario "fully local", not a branch or a deployment stage.
+- Further, explicitly named levels are allowed; they count as `ProdMode = true` unless configured otherwise.
+- A deliberately split semantic target uses a dot suffix (`<Target>@Public.Common`); the location with the most movement, addressed automatically, gets the name without suffix (design decision per target).
+
+### Exposure Levels and ProdMode
+
+`IsDevelopment()` recognizes exactly one environment name, but "development" is 1:n (`Private` and `Internal` are both development). Therefore every development-only capability is bound to the explicit top-level setting `ProdMode`, evaluated by `config.IsProdMode(environment)`:
+
+1. Setting present -> its value (`true` / `false`, case-insensitive; anything else throws at startup).
+2. Setting missing -> `false` for `Development`, `Dev`, `Local`, `Internal`, `Private` (case-insensitive), `true` for every other environment, including `Production` and a missing name (fail-safe).
+
+- Do not call `IsDevelopment()` / `IsProduction()` in application code. `Local` and `Dev` are accepted only as legacy names.
+- `app.UseDeveloperExceptionPageUnlessProdMode(config)` directly after `Build()` (idempotent).
+- **Guard:** `ProdMode = true` with the environment `Development` (`IsDevelopment()` true) throws at startup; `ProdMode: true` in `appsettings.Development.json` is therefore forbidden.
+- `builder.ApplyDevelopmentDefaultsUnlessProdMode()` (canonical `Program.Main`, before `OnConfigureServices`) applies the builder-phase defaults that ASP.NET Core binds to `Development` - DI validation (`ValidateScopes` / `ValidateOnBuild`), user secrets, static web assets - to every environment with `ProdMode = false`. Only the implicit developer exception page for `Development` stays framework-controlled (harmless thanks to the guard).
+- WebView2 hosts (`WebViewAspNetCoreAdapter`) hard-code the environment `Development`; `ProdMode: true` throws there.
 
 ### Rules for `Properties/launchSettings.json`
 
-- **Profile name = environment name**, exactly. The profile `Infra` sets `ASPNETCORE_ENVIRONMENT` to `Infra` and therefore selects `appsettings.Infra.json`; no mapping table is needed.
+- **Profile name = environment name = exposure level**, exactly (`Private` selects `appsettings.Private.json`); no mapping table.
+- **Profiles:** `Private` first (default for `dotnet run` and fresh checkouts), then `Internal`. `Public` only if a developer really must run locally against the productive world (normally deployed hosts only).
 - **Only `commandName: "Project"` profiles.** No IIS Express profile, no `iisSettings` block, no profiles named after the project or service (e.g. `DemoWebService`). Other launch targets (Docker, WSL) only when the solution really uses them - ask.
-- **No branch words** in profile or environment names: no `Develop`, `Dev`, `Main`, `Master`, `Release`, `Feature`, or similar (`Development` is the scenario name above, not a branch). Branch-dependent settings go into `appsettings.<Branch>.json` / `appsettings.<Environment>.<Branch>.json`.
-- **Order:** `Development` first (default for `dotnet run` and fresh checkouts), then `Infra`, then `Infra-<Qualifier>` profiles.
+- **No branch words** in profile or environment names: no `Develop`, `Dev`, `Main`, `Master`, `Release`, `Feature`, or similar. Branch-dependent settings go into `appsettings.<Branch>.json` / `appsettings.<Environment>.<Branch>.json`.
+
 - **URLs:** keep the existing ports of the service; all profiles of a service normally use the same `applicationUrl`.
 - **`environmentVariables`** contains only `ASPNETCORE_ENVIRONMENT`. Further variables are ignored by `LaunchProfileHelper` (see `Core Concepts`) and would make a Visual Studio start differ from an EXE start; put such values into the appsettings files. `launchBrowser` / `launchUrl` are allowed (Visual Studio only).
 - **Starting the EXE outside Visual Studio** (launcher tools, scripts): pass `LaunchProfile=<name>` by name, not by index, so reordering profiles cannot switch the environment.
@@ -102,19 +126,19 @@ Local development knows only two scenarios. Branch-dependent differences are not
 ```json
 {
   "profiles": {
-    "Development": {
+    "Private": {
       "commandName": "Project",
       "launchBrowser": true,
       "launchUrl": "swagger",
       "applicationUrl": "https://localhost:44301;http://localhost:44300",
-      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Private" }
     },
-    "Infra": {
+    "Internal": {
       "commandName": "Project",
       "launchBrowser": true,
       "launchUrl": "swagger",
       "applicationUrl": "https://localhost:44301;http://localhost:44300",
-      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Infra" }
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Internal" }
     }
   }
 }
@@ -125,12 +149,11 @@ Local development knows only two scenarios. Branch-dependent differences are not
 | File | Content |
 | --- | --- |
 | `appsettings.json` | Base configuration for deployment. **No local connection strings**: if a connection string is missing during development, startup must fail instead of silently using a deployment value. |
-| `appsettings.Development.json` / `appsettings.Infra.json` / `appsettings.Infra-<Qualifier>.json` | Values of the scenario, e.g. local database connections vs. endpoints of the shared infrastructure. |
+| `appsettings.Private.json` / `appsettings.Internal.json` | Values of the exposure level, e.g. local databases vs. endpoints of the shared lab infrastructure. Set `ProdMode` only to deviate from the default. |
 | `appsettings.<Branch>.json` / `appsettings.<Environment>.<Branch>.json` | Optional, branch-dependent values (e.g. one database per branch); override everything above (see `Core Concepts`). Preferred over additional profiles. |
 
-- Add a further `Infra-<Qualifier>` profile only when a different infrastructure must be addressed whose granularity is not already covered by the branches.
-- Deployed hosts are not configured via launch profiles; the hosting environment (e.g. `web.config`, environment variables) sets the environment, and branch files are not applied without Git.
-- `IsDevelopment()` is `true` only for `Development`; with `Infra` / `Infra-<Qualifier>` it is `false`, so the framework defaults bound to `Development` are off there. Do not add more `IsDevelopment()` checks for behavior that is also needed with `Infra` (e.g. Swagger, diagnostics); switch it via explicit settings (e.g. `ProdMode` of `SmartStandardsCheapInitializer`) instead of further environment names.
+- Deployed hosts are not configured via launch profiles; the hosting environment (e.g. `web.config`, environment variables) sets the environment (e.g. `Production` -> `ProdMode` default `true`), and branch files are not applied without Git.
+- Migration of older hosts: rename `Development` / `Local` -> `Private` and `Infra` -> `Internal` (profiles and appsettings files), replace `IsDevelopment()` by `IsProdMode`, adopt the two `...UnlessProdMode` calls of the canonical `Main`.
 
 ## Repository Conventions
 
