@@ -37,6 +37,7 @@ General skills are not snapshots of one repository but cross-cutting, publishabl
 - `refactoring-processes` - standardized
 - `lightweight-http-transport-protection` - technology-neutral lightweight HTTP protection: client allow lists, call limits, delay stage, response semantics, trusted forwarded headers.
 - `visualstudio-integrated-ai-pitfalls-troubleshooting` - pitfalls
+- `web-ui-styleguide` - technology-neutral visual styleguide for web UIs: four themes from two axes (light/dark, iconic/enterprise), appearance descriptions instead of CSS classes.
 
 ## Purpose of This Repository
 

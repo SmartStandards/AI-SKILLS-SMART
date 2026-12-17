@@ -1,8 +1,6 @@
 ---
 name: lightweight-http-transport-protection
 description: Technology-neutral rules for lightweight, settings-driven protection of HTTP services at transport/request level - client address allow lists (IP, wildcard, range, CIDR, DNS names, own host placeholder), per-client and overall call limits over sliding windows, a gentle delay stage before rejection, response semantics (403/429/503, body text, Retry-After), trusted forwarded headers, diagnosability and optional block-list / geo hooks. Applies to ASP.NET Core services (e.g. IpBasedClientGuard of SmartStandards.WebApiDependencies) as well as WordPress plugins or other web stacks. Load when designing, implementing, configuring or reviewing allow lists, rate limits, throttling, DoS self-protection or "out-of-the-box security" for small services and prototypes.
-metadata:
-	version: "2026-12-01"
 ---
 
 # Lightweight HTTP Transport Protection

@@ -1,8 +1,6 @@
 ---
 name: smart-persistence-entityframework-fusefx
 description: Data access via FUSE-fx repositories over Entity Framework (EF Core on modern .NET, EF6 on .NET Framework). Keywords - FUSE-fx.RepositoryContract, EfSupport, EfDataStore, EfRepository, IDbContextInstanceProvider, ShortLivingDbContextInstanceProvider, ModelVsEntityDataStore, FUSE-fx.ModelDesigner, fuse schema JSON, SchemaRoot, PrimaryIdentity, PropertyGroup, HasLookup, HasPrincipal. Use when adding database persistence to an application or service, designing the persistence entity model, wiring a typed DataStore into DI, generating entities/DbContext/DataStores from a FUSE schema, or troubleshooting EF-backed FUSE repositories. Snapshot of the upstream skills and sources; escalate to the upstream repositories for library development or deep troubleshooting.
-metadata:
-	snapshot-date: "2026-11-27"
 ---
 
 # Persistence with Entity Framework and FUSE-fx (Snapshot)

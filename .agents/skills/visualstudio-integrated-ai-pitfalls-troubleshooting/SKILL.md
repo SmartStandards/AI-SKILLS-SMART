@@ -1,8 +1,6 @@
 ---
 name: visualstudio-integrated-ai-pitfalls-troubleshooting
 description: Pitfalls and proven self-healing procedures for AI agents running inside Visual Studio (Copilot agent mode and similar IDE-hosted agents) - hanging or stuck terminal sessions (runaway IDE-hosted PowerShell hosts, background sessions that ignore stop signals), liveness probes, diagnosing and killing only the culprit process without restarting Visual Studio, NuGet restore / network hangs caused by unreachable or authenticated package feeds, file tool failures ("Could not get text view from file path"), solution (.sln) edits that file tools cannot perform, stale solution state in the IDE build tool after external changes, and safe command patterns (background + polling, bounded output, no parallel terminal calls, no self-started GUI or web hosts). Load whenever a terminal command, build, restore, file creation or solution change inside Visual Studio hangs, fails sporadically or behaves inconsistently, and before proposing an IDE restart.
-metadata:
-	version: "2026-12-10"
 ---
 
 # Visual Studio Integrated AI - Pitfalls and Troubleshooting

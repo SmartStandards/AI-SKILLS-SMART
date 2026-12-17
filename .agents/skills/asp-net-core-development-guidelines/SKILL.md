@@ -1,8 +1,6 @@
 ---
 name: asp-net-core-development-guidelines
-description: SmartStandards ASP.NET Core development guidelines - designed state of the application bootstrap (canonical immutable Program.Main, public static partial class Program with the two fixed hooks OnConfigureServices / OnRunApplication, UseAmbientFieldAdapterMiddleware first, config handover instead of static Configuration fields, optional AspWebApiRuntimeInitializer, //HACK: exceptions, bringing legacy Startup classes or minimal-hosting top-level code into that state) as well as explicit controller exposure, controlled endpoint registration and avoiding accidental public endpoint discovery. Load when writing, reviewing or migrating Program.cs / Startup.cs of an ASP.NET Core host, or when adding controllers or endpoints to reusable libraries.
-metadata:
-  version: "2026-10-21"
+description: SmartStandards ASP.NET Core development guidelines - designed state of the application bootstrap (canonical immutable Program.Main, public static partial class Program with the two fixed hooks OnConfigureServices / OnRunApplication, UseAmbientFieldAdapterMiddleware first, config handover instead of static Configuration fields, optional AspWebApiRuntimeInitializer, HACK exceptions, bringing legacy Startup classes or minimal-hosting top-level code into that state) as well as explicit controller exposure, controlled endpoint registration and avoiding accidental public endpoint discovery. Load when writing, reviewing or migrating Program.cs / Startup.cs of an ASP.NET Core host, or when adding controllers or endpoints to reusable libraries.
 ---
 
 # ASP.NET Core Development Guidelines for SmartStandards
