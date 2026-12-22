@@ -93,6 +93,17 @@ Character: sober enterprise software, comparable to the Azure DevOps web UI; it 
 - Shortcuts for frequent commands, discoverable (tooltip or menu hint); no conflicts with browser or operating system shortcuts.
 - Jumping between regions by keyboard must be possible (e.g. a defined shortcut or skip links).
 
+## Mandatory web-app MVP readiness
+
+For app-like web UIs (including installable PWAs and WordPress-backed SPAs), the MVP is not complete until the following are implemented and checked on the actual target devices, not merely described in a specification.
+
+1. **Touch viewport stability:** prevent unintended Safari/iOS double-tap and two-finger page zoom in app mode. Use appropriate viewport configuration, touch-action and WebKit gesture handling where needed; preserve ordinary scrolling, typing, keyboard interaction and application-defined gestures. Provide accessible text-size controls or equivalent accessible scaling where browser zoom is restricted. Do not apply a blanket zoom restriction to ordinary content websites.
+2. **Installable app identity:** a coherent favicon, explicit Apple touch icon (180x180 PNG), manifest icons (192x192, 512x512 and maskable), correct title, theme and standalone metadata are part of the MVP. Verify the actual iOS Home Screen installation and launch; SVG alone is insufficient. Cache the assets locally.
+3. **WordPress authentication:** if WordPress is the backend, initial authentication and re-authentication must work from within the standalone web-app workflow, including iOS's separate session/cookie context. Provide a usable sign-in entry point and return path; never merely instruct an installed app user to open WordPress. Respect WordPress authentication, MFA/SSO and authorization policies; never store passwords locally, bypass authentication or silently switch offline account profiles. Verify expired sessions, first launch and the installed app itself.
+4. **Offline-first by default:** offline startup and meaningful offline operation are expected for web applications unless a documented, explicitly agreed exception is required by the use case. Cache the complete shell and local assets, persist business data durably, queue local changes, reconcile with the backend using conflict-safe synchronization, preserve existing data during upgrades, and report offline limitations honestly. Never infer fresh authorization from stale cached state; server-only actions may remain online-only. Test cold restart offline, reconnect, conflicting changes and upgrade without data loss.
+
+These readiness checks complement the technology-neutral appearance rules; hosting and authentication contracts remain owned by their respective standards.
+
 ## Applying This Skill
 
 1. When building or changing a UI, describe the intended appearance in terms of this styleguide (regions, density, accent usage) before writing styles.
