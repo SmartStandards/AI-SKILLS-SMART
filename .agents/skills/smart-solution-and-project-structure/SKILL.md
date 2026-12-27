@@ -366,3 +366,6 @@ Do not wait until a missing DLL shows up at runtime.
 - observed behavior or the consumed package version contradicts this snapshot.
 
 Then load the upstream skills (local clone preferred, otherwise online) and treat them as authoritative.
+
+### Canonical documentation and skill roots (clarification 2026-12-27)
+The canonical root is `doc/` (singular), never `docs/`. AI skills live exclusively under `.agents/skills/<lowercase-hyphenated-name>/SKILL.md`, never under a parallel root `skills/` or inside human documentation. For existing repositories, correct accidental alternative layouts by moving files, preserving content and history, updating internal links, build paths and skill catalogs together, and removing emptied legacy directories. Do not duplicate files as compatibility shims. Use `AGENTS.md` at root as the entry point; distinguish skill domains by name prefixes rather than extra nesting. Do not rename upstream repository names such as UShell.Docs or external URLs. When moving a released WordPress plugin, preserve its installed slug, entry filename, updater prefix and published Update URI unless an explicit identity migration is intended. For mixed stacks, root wp/ is an explicit plugin discovery scope; canonical doc/ remains the sole version and update-metadata location.
